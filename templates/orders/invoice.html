@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+
+{% block title %}Dijital Fatura{% endblock %}
+
+{% block extra_head %}
+<style>
+    .invoice-card {
+        background: #fff;
+        color: #333;
+        padding: 40px;
+        border-radius: 5px; /* Thermal printer receipt look */
+        box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        margin-top: 20px;
+        position: relative;
+        overflow: hidden;
+    }
+    .invoice-card::before {
+        content: "";
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 5px;
+        background: var(--primary);
+    }
+    .receipt-header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+    .receipt-header h1 {
+        font-size: 1.5rem;
+        font-weight: 900;
+        color: #000;
+        margin-bottom: 5px;
+    }
+    .receipt-header p {
+        font-size: 0.8rem;
+        color: #666;
+    }
+    .dashed-line {
+        border-top: 1px dashed #ccc;
+        margin: 15px 0;
+    }
+    .item-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        font-size: 0.9rem;
+    }
+    .total-row {
+        display: flex;
+        justify-content: space-between;
+        font-weight: 900;
+        font-size: 1.2rem;
+        margin-top: 20px;
+        color: #000;
+    }
+    .qr-container {
+        text-align: center;
+        margin-top: 30px;
+        opacity: 0.8;
+    }
+    .success-badge {
+        position: absolute;
+        top: 20px;
+        right: -30px;
+        background: #10b981;
+        color: #fff;
+        padding: 5px 40px;
+        transform: rotate(45deg);
+        font-size: 0.7rem;
+        font-weight: bold;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-container" style="padding: 20px;">
+    <div style="text-align: center; margin-top: 20px;">
+        <i class="fa-solid fa-circle-check" style="font-size: 3rem; color: #10b981; margin-bottom: 10px;"></i>
+        <h2 style="color: #fff;">Ödeme Tamamlandı</h2>
+        <p style="color: var(--text-muted);">Bizi tercih ettiğiniz için teşekkürler.</p>
+    </div>
+
+    <div class="invoice-card">
+        <div class="success-badge">ÖDENDİ</div>
+        
+        <div class="receipt-header">
+            <h1>LÜKS RESTORAN</h1>
+            <p>Atatürk Blv. No:123, İstanbul</p>
+            <p>Tel: +90 212 000 00 00</p>
+        </div>
+
+        <div class="dashed-line"></div>
+
+        <div style="font-size: 0.8rem; color: #666; display: flex; justify-content: space-between;">
+            <span>Tarih: {{ order.created_at|date:"d.m.Y H:i" }}</span>
+            <span>Fiş No: #{{ order.id }}</span>
+        </div>
+        <div style="font-size: 0.8rem; color: #666; margin-top: 5px;">
+            <span>Masa: Masa {{ order.table.number }}</span>
+        </div>
+
+        <div class="dashed-line"></div>
+
+        <div class="items-container">
+            {% for item in order.items.all %}
+            <div class="item-row">
+                <span>{{ item.quantity }}x {{ item.menu_item.name }}</span>
+                <span>{{ item.price|floatformat:0 }} TL</span>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="dashed-line"></div>
+
+        <div class="total-row">
+            <span>TOPLAM</span>
+            <span>{{ order.total_price }} TL</span>
+        </div>
+
+        <div class="qr-container">
+            <i class="fa-solid fa-qrcode" style="font-size: 4rem;"></i>
+            <p style="font-size: 0.6rem; margin-top: 10px;">E-Fatura Doğrulama Kodu: QR-{{ order.id }}X92</p>
+        </div>
+
+        <div style="text-align: center; margin-top: 20px; font-size: 0.8rem; color: #666;">
+            <p>Yine Bekleriz!</p>
+        </div>
+    </div>
+
+    <button class="btn-checkout" onclick="window.location.href='/table/{{ order.table.number }}/'" style="margin-top: 30px;">
+        Yeni Sipariş Ver
+    </button>
+</div>
+
+<script>
+    localStorage.removeItem('active_order_id');
+</script>
+{% endblock %}

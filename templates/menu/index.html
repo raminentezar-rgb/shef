@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<!-- Categories -->
+<div class="categories-wrapper">
+    {% for category in categories %}
+    <a href="#cat-{{ category.id }}" class="category-tab {% if forloop.first %}active{% endif %}" onclick="setActiveTab(this)">
+        {{ category.name }}
+    </a>
+    {% endfor %}
+</div>
+
+<!-- Menu Items -->
+<div class="menu-list">
+    {% for item in items %}
+    <div class="menu-item glass" id="item-{{ item.id }}" data-category="cat-{{ item.category.id }}">
+        <div class="item-img-wrap">
+            {% if item.image %}
+            <img src="{{ item.image.url }}" alt="{{ item.name }}" class="item-img">
+            {% else %}
+            <div class="item-img-placeholder"><i class="fa-solid fa-utensils"></i></div>
+            {% endif %}
+        </div>
+        <div class="item-info">
+            <div>
+                <h3 class="item-name">{{ item.name }}</h3>
+                <p class="item-desc">{{ item.description|truncatewords:10 }}</p>
+            </div>
+            <div class="item-bottom">
+                <span class="item-price" data-price="{{ item.price }}">{{ item.price }} TL</span>
+                <div class="item-controls">
+                    <button class="qty-control-btn minus" onclick="updateQuantity('{{ item.id }}', -1)" id="minus-{{ item.id }}" style="display:none;">
+                        <i class="fa-solid fa-minus"></i>
+                    </button>
+                    <span class="item-qty" id="qty-{{ item.id }}" style="display:none;">0</span>
+                    <button class="add-btn" onclick="addToCart({{ item.id }}, '{{ item.name|escapejs }}', {{ item.price }})">
+                        <i class="fa-solid fa-plus"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Empty state if no items -->
+{% if not items %}
+<div style="text-align: center; padding: 50px 20px; color: var(--text-muted);">
+    <i class="fa-solid fa-plate-wheat" style="font-size: 3rem; margin-bottom: 20px; opacity: 0.5;"></i>
+    <p>Gösterilecek menü bulunmuyor.</p>
+</div>
+{% endif %}
+
+<script>
+    function setActiveTab(element) {
+        document.querySelectorAll('.category-tab').forEach(el => el.classList.remove('active'));
+        element.classList.add('active');
+        
+        // Optional: Filter items based on category
+        const catId = element.getAttribute('href').substring(1);
+        document.querySelectorAll('.menu-item').forEach(item => {
+            if(item.getAttribute('data-category') === catId) {
+                item.style.display = 'flex';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    }
+
+    // Initialize first category filter
+    window.addEventListener('DOMContentLoaded', () => {
+        const activeTab = document.querySelector('.category-tab.active');
+        if(activeTab) {
+            setActiveTab(activeTab);
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Şef & Garson Paneli{% endblock %}
+
+{% block extra_head %}
+<style>
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 20px;
+        padding: 20px;
+    }
+    .order-card {
+        padding: 20px;
+        border-radius: var(--radius);
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+    .order-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid var(--glass-border);
+        padding-bottom: 10px;
+    }
+    .order-card-header h3 {
+        margin: 0;
+        font-size: 1.1rem;
+    }
+    .order-time {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+    }
+    .order-items-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .order-item-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 5px 0;
+        font-size: 0.95rem;
+    }
+    .status-badge {
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: bold;
+    }
+    .status-pending { background: #ef4444; color: white; }
+    .status-preparing { background: #f59e0b; color: white; }
+    .status-ready { background: #10b981; color: white; }
+    .status-served { background: #3b82f6; color: white; }
+
+    .action-buttons {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 10px;
+    }
+    .btn-action {
+        padding: 8px;
+        border-radius: 10px;
+        border: 1px solid var(--glass-border);
+        background: rgba(255,255,255,0.05);
+        color: white;
+        cursor: pointer;
+        font-size: 0.85rem;
+        transition: all 0.2s;
+    }
+    .btn-action:hover {
+        background: rgba(255,255,255,0.15);
+    }
+    .btn-action.primary {
+        background: var(--primary);
+        border: none;
+    }
+
+    /* Override app-container for dashboard wide view */
+    .app-container {
+        max-width: 1200px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-header" style="padding: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+    <div>
+        <h2>Aktif Siparişler</h2>
+        <div id="refresh-indicator" style="font-size: 0.8rem; color: var(--text-muted);">Otomatik yenileniyor...</div>
+    </div>
+    <div style="display: flex; gap: 10px;">
+        <a href="{% url 'orders:financial_report' %}" class="glass" style="padding: 10px 15px; border-radius: 12px; color: var(--primary); text-decoration: none; display: flex; align-items: center; gap: 8px; font-size: 0.9rem;">
+            <i class="fa-solid fa-chart-line"></i> Finansal Raporlar
+        </a>
+        <a href="/admin/" class="glass" style="padding: 10px 15px; border-radius: 12px; color: #fff; text-decoration: none; font-size: 0.9rem;">
+            <i class="fa-solid fa-user-shield"></i> Admin
+        </a>
+    </div>
+</div>
+
+<div class="dashboard-grid" id="orders-grid">
+    {% for order in orders %}
+    <div class="order-card glass" id="order-{{ order.id }}">
+        <div class="order-card-header">
+            <h3>Masa {{ order.table.number }} <span class="order-time">#{{ order.id }} | <i class="fa-regular fa-clock"></i> {{ order.created_at|time:"H:i" }}</span></h3>
+            <span class="status-badge status-{{ order.status }}">
+                {{ order.get_status_display }}
+            </span>
+        </div>
+        
+        <ul class="order-items-list">
+            {% for item in order.items.all %}
+            <li class="order-item-row">
+                <span>{{ item.quantity }}x {{ item.menu_item.name }}</span>
+                {% if item.notes %}
+                <small style="display:block; color: var(--primary);">{{ item.notes }}</small>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+
+        <div class="action-buttons">
+            {% if order.status == 'pending' %}
+            <button class="btn-action primary" onclick="updateStatus({{ order.id }}, 'preparing')">Hazırla</button>
+            <button class="btn-action" onclick="updateStatus({{ order.id }}, 'cancelled')">İptal Et</button>
+            {% elif order.status == 'preparing' %}
+            <button class="btn-action primary" onclick="updateStatus({{ order.id }}, 'ready')">Hazır</button>
+            {% elif order.status == 'ready' %}
+            <button class="btn-action primary" onclick="updateStatus({{ order.id }}, 'served')">Servis Et</button>
+            {% elif order.status == 'served' %}
+            <button class="btn-action primary" onclick="updateStatus({{ order.id }}, 'paid')">Ödendi</button>
+            {% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <div style="grid-column: 1/-1; text-align: center; padding: 100px; color: var(--text-muted);">
+        <i class="fa-solid fa-check-double" style="font-size: 3rem; margin-bottom: 20px; opacity: 0.3;"></i>
+        <p>Şu an aktif sipariş bulunmuyor.</p>
+    </div>
+    {% endfor %}
+</div>
+
+<script>
+    function updateStatus(orderId, newStatus) {
+        fetch('/api/update-status/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({
+                order_id: orderId,
+                status: newStatus
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Hata: ' + data.error);
+            }
+        });
+    }
+
+    // Auto refresh every 30 seconds
+    setInterval(() => {
+        location.reload();
+    }, 30000);
+</script>
+{% endblock %}

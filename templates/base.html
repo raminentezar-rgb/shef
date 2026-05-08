@@ -1,0 +1,87 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tr" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>{% block title %}Dijital Menü{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body >
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header glass">
+            <div class="header-content">
+                <div class="logo">
+                    <h1>Lüks Restoran</h1>
+                    <p>Masa {{ table_number }}</p>
+                </div>
+                <div class="cart-icon" onclick="toggleCart()">
+                    <i class="fa-solid fa-basket-shopping"></i>
+                    <span class="cart-badge" id="cart-count">0</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="app-main">
+            {% block content %}{% endblock %}
+        </main>
+
+        <!-- Cart Bottom Sheet -->
+        <div class="cart-overlay" id="cart-overlay" onclick="toggleCart()"></div>
+        <div class="cart-sheet glass" id="cart-sheet">
+            <div class="cart-header">
+                <h2>Sepetiniz</h2>
+                <button class="close-cart" onclick="toggleCart()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="cart-body" id="cart-items">
+                <!-- Items will be injected here via JS -->
+                <div class="empty-cart-msg">Sepetiniz boş.</div>
+            </div>
+            <div class="cart-footer">
+                <div class="cart-total">
+                    <span>Toplam Tutar:</span>
+                    <span id="cart-total-price">0 TL</span>
+                </div>
+                <button class="btn-checkout" onclick="submitOrder()">Siparişi Tamamla</button>
+            </div>
+        </div>
+
+        <!-- Floating Bottom Bar -->
+        <div class="floating-checkout-bar" id="floating-checkout" onclick="toggleCart()" style="display:none;">
+            <div class="checkout-bar-content">
+                <div class="checkout-info">
+                    <span id="checkout-count">0</span> Ürün | <span id="checkout-total">0 TL</span>
+                </div>
+                <div class="checkout-label">
+                    Sepeti Gör <i class="fa-solid fa-chevron-up"></i>
+                </div>
+            </div>
+        </div>
+        
+        <footer style="margin-top: 50px; padding: 30px 20px; border-top: 1px solid var(--glass-border); text-align: center; font-size: 0.85rem;">
+            <p style="color: var(--text-muted); margin-bottom: 15px;">&copy; 2026 Lüks Restoran. Tüm Hakları Saklıdır.</p>
+            <div style="display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;">
+                <a href="/legal/distance-selling/" style="color: var(--primary); text-decoration: none;">Mesafeli Satış</a>
+                <a href="/legal/refund-policy/" style="color: var(--primary); text-decoration: none;">İade Koşulları</a>
+                <a href="/legal/privacy-policy/" style="color: var(--primary); text-decoration: none;">Gizlilik Politikası</a>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <script src="{% static 'js/main.js' %}"></script>
+    <script>
+        // Global variables passed from Django
+        const tableId = "{{ table_id }}";
+        const csrfToken = "{{ csrf_token }}";
+    </script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>
